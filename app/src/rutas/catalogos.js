@@ -322,7 +322,10 @@ export default async function catalogos(app) {
   // Se filtra aquí y no en la vista: la vista no es una barrera, quien tenga
   // sesión puede pegarle a la ruta a mano.
   const SOLO_PROVEEDOR = (clave) =>
-    clave.startsWith('tarifa.') || clave.startsWith('precio.') || clave === 'limite.vehiculos';
+    clave.startsWith('tarifa.') || clave.startsWith('precio.') || clave === 'limite.vehiculos'
+    // La tarjeta es un mensaje cobrado de más por cada alerta: prenderla
+    // mueve el costo que el precio da por hecho.
+    || clave === 'aviso.tarjeta_contacto';
 
   // Los tres retrasos son «cuántos minutos después del marcaje anterior», y en
   // negativo eso no quiere decir nada: querría decir antes del anterior, o sea

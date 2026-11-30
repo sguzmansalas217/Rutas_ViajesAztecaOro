@@ -7,7 +7,7 @@
 // forma de saber si estaba puesto ni si de verdad llegaba.
 import { ref, computed, onMounted } from 'vue';
 import { api } from '../api.js';
-import { esAdmin } from '../sesion.js';
+import { esAdmin, esProveedor } from '../sesion.js';
 
 const MAX_TELEFONOS = 5;
 // Igual que PRINCIPALES en app/src/dominio/avisos.js: los primeros N números
@@ -100,7 +100,10 @@ async function guardar() {
   try {
     await api.put('/catalogos/parametros/aviso.encargado_telefono', { valor: normalizados.value });
     await api.put('/catalogos/parametros/alerta.espera_min', { valor: Number(espera.value) });
-    await api.put('/catalogos/parametros/aviso.tarjeta_contacto', { valor: tarjeta.value });
+    // Sólo el proveedor la ve y la cambia (SOLO_PROVEEDOR en catalogos.js).
+    if (esProveedor.value) {
+      await api.put('/catalogos/parametros/aviso.tarjeta_contacto', { valor: tarjeta.value });
+    }
     await cargar();
     aviso.value = guardado.value.telefonos.length
       ? `Guardado. Manda una prueba para comprobar que sí ${guardado.value.telefonos.length > 1 ? 'les llega a todos' : 'llega'}.`
@@ -214,11 +217,11 @@ onMounted(cargar);
         al minuto {{ Number(espera) + 1 }} ya salió en la alerta.
       </p>
 
-      <label class="tenue-txt" style="display:flex;align-items:center;gap:6px;margin-top:14px">
-        <input v-model="tarjeta" type="checkbox" :disabled="!esAdmin" style="width:auto" />
+      <label v-if="esProveedor" class="tenue-txt" style="display:flex;align-items:center;gap:6px;margin-top:14px">
+        <input v-model="tarjeta" type="checkbox" style="width:auto" />
         Mandar también la tarjeta de contacto «Llamar»
       </label>
-      <p class="tenue-txt">
+      <p v-if="esProveedor" class="tenue-txt">
         El teléfono del conductor ya va en la alerta y se toca para llamar. La
         tarjeta es un mensaje aparte por cada número y se cobra; préndela sólo
         si en algún celular el número no sale subrayado.
