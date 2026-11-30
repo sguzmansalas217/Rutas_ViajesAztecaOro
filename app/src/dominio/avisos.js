@@ -42,7 +42,9 @@ export const PRINCIPALES = 3;
  *
  * `contactos` se mandan como tarjeta (botón «Llamar») sólo a quien recibió el
  * aviso como texto libre: tras una plantilla la ventana sigue cerrada y Meta
- * descartaría la tarjeta sin avisar.
+ * descartaría la tarjeta sin avisar. Y sólo con aviso.tarjeta_contacto
+ * prendido: desde oct 2026 cada tarjeta se cobra, y el teléfono ya va
+ * subrayado dentro del texto (ver 027_tarjeta_contacto.sql).
  */
 export async function avisarEncargados(textoBase, { claveplantilla = null, variables = null, contactos = [] } = {}) {
   // Toda alerta arranca con 🔴 para distinguirla a simple vista en el chat.
@@ -55,6 +57,7 @@ export async function avisarEncargados(textoBase, { claveplantilla = null, varia
   }
 
   const plantilla = claveplantilla && variables ? String(await parametro(claveplantilla, '') ?? '').trim() : '';
+  const conTarjeta = await parametro('aviso.tarjeta_contacto', false) === true;
 
   for (const [i, telefonoAviso] of telefonosAviso.entries()) {
     const respaldo = i < PRINCIPALES && plantilla ? { plantilla, variables } : null;
@@ -63,7 +66,7 @@ export async function avisarEncargados(textoBase, { claveplantilla = null, varia
     if (r.ok) {
       if (r.canal === 'plantilla') {
         log.warn({ telefono: telefonoAviso, costoUsd: r.costoUsd }, 'aviso por plantilla: el encargado no tiene ventana abierta');
-      } else if (contactos.length) {
+      } else if (conTarjeta && contactos.length) {
         await enviarContactos(telefonoAviso, contactos);
       }
       continue;

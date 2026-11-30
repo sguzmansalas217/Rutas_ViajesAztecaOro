@@ -23,7 +23,8 @@ const probando = ref(false);
 
 const telefonos = ref(['']);
 const espera = ref(5);
-const guardado = ref({ telefonos: [], espera: 5, plantilla: '' });
+const tarjeta = ref(false);
+const guardado = ref({ telefonos: [], espera: 5, plantilla: '', tarjeta: false });
 
 // Se teclea como se dicta —10 dígitos— y se guarda en E.164, que es lo único
 // que Meta acepta. Si viene con lada del país se respeta tal cual.
@@ -57,6 +58,7 @@ const normalizados = computed(() => filas.value.map((f) => f.normalizado).filter
 const valido = computed(() => filas.value.every((f) => f.valido) && normalizados.value.length <= MAX_TELEFONOS);
 const cambio = computed(() => {
   if (Number(espera.value) !== guardado.value.espera) return true;
+  if (tarjeta.value !== guardado.value.tarjeta) return true;
   const a = [...normalizados.value].sort();
   const b = [...guardado.value.telefonos].sort();
   return JSON.stringify(a) !== JSON.stringify(b);
@@ -81,9 +83,11 @@ async function cargar() {
       telefonos: lista,
       espera: Number(p['alerta.espera_min'] ?? 5),
       plantilla: String(p['wa.plantilla_alerta'] ?? ''),
+      tarjeta: p['aviso.tarjeta_contacto'] === true,
     };
     telefonos.value = lista.length ? lista.map(soloDigitos) : [''];
     espera.value = guardado.value.espera;
+    tarjeta.value = guardado.value.tarjeta;
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -96,6 +100,7 @@ async function guardar() {
   try {
     await api.put('/catalogos/parametros/aviso.encargado_telefono', { valor: normalizados.value });
     await api.put('/catalogos/parametros/alerta.espera_min', { valor: Number(espera.value) });
+    await api.put('/catalogos/parametros/aviso.tarjeta_contacto', { valor: tarjeta.value });
     await cargar();
     aviso.value = guardado.value.telefonos.length
       ? `Guardado. Manda una prueba para comprobar que sí ${guardado.value.telefonos.length > 1 ? 'les llega a todos' : 'llega'}.`
@@ -207,6 +212,16 @@ onMounted(cargar);
       <p class="tenue-txt">
         Desde que sale el mensaje. Con {{ espera }} min, un conductor que contesta
         al minuto {{ Number(espera) + 1 }} ya salió en la alerta.
+      </p>
+
+      <label class="tenue-txt" style="display:flex;align-items:center;gap:6px;margin-top:14px">
+        <input v-model="tarjeta" type="checkbox" :disabled="!esAdmin" style="width:auto" />
+        Mandar también la tarjeta de contacto «Llamar»
+      </label>
+      <p class="tenue-txt">
+        El teléfono del conductor ya va en la alerta y se toca para llamar. La
+        tarjeta es un mensaje aparte por cada número y se cobra; préndela sólo
+        si en algún celular el número no sale subrayado.
       </p>
 
       <button v-if="esAdmin" :disabled="guardando || !cambio || !valido" @click="guardar">
